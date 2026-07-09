@@ -1,3 +1,5 @@
+ fork from [github.com/kingten62b/img2latex.git](https://github.com/kingten62b/img2latex.git) , support qwen in dashscope
+
 # Img2LaTeX
 
 Convert images of math equations into editable LaTeX code. Drop a screenshot, photo, or scan — or paste from your clipboard — and get LaTeX in seconds. Free and open source.
@@ -9,7 +11,7 @@ Convert images of math equations into editable LaTeX code. Drop a screenshot, ph
 ```bash
 npm install
 cp .env.example .env.local   # then set OPENAI_API_KEY
-npm run dev
+npm run dev -p 3000
 ```
 
 Open [http://localhost:3000](http://localhost:3000).

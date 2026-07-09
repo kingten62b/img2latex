@@ -1,14 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 
-// Initialize OpenAI client with server-side environment variable
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY, // Server-side only, no NEXT_PUBLIC_ prefix
-});
+// Build the OpenAI-compatible client from environment variables so the same
+// route can talk to OpenAI, DashScope (Bailian), or any compatible provider.
+function createClient(): OpenAI {
+  const provider = (process.env.LLM_PROVIDER || "openai").toLowerCase();
 
-// Model is hardcoded (not taken from the request) so the public endpoint can't
-// be abused to call arbitrary/expensive models.
-const MODEL = "gpt-5.4-mini";
+  if (provider === "dashscope") {
+    const apiKey = process.env.DASHSCOPE_API_KEY;
+    if (!apiKey) throw new Error("DASHSCOPE_API_KEY is not set");
+    return new OpenAI({
+      apiKey,
+      baseURL: "https://ws-slwxgi6dc4qglzmr.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    });
+  }
+
+  // Default: standard OpenAI
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
+  return new OpenAI({ apiKey });
+}
+
+const openai = createClient();
+
+// Model is read from the environment (not the request) so the public endpoint
+// can't be abused to call arbitrary/expensive models.
+const MODEL =
+  process.env.LLM_MODEL || "gpt-4o-mini";
 
 const PROMPT = [
   "Convert this image to LaTeX code. Only provide the LaTeX code, no explanations.",
@@ -44,7 +62,6 @@ export async function POST(request: NextRequest) {
     const response = await openai.chat.completions.create({
       model: MODEL,
       max_completion_tokens: 1000, // Cap token usage per request
-      reasoning_effort: "low",
       messages: [
         {
           role: "user",
