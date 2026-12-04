@@ -1,4 +1,4 @@
- fork from [github.com/kingten62b/img2latex.git](https://github.com/kingten62b/img2latex.git) , support qwen in dashscope
+ fork from [rafaelha/img2latex](https://github.com/rafaelha/img2latex.git) , support qwen in dashscope
 
 # Img2LaTeX
 
