@@ -2,31 +2,44 @@ import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { normalizeLatexSource } from "../../utils/latex";
 
-// Build the OpenAI-compatible client from environment variables so the same
-// route can talk to OpenAI, DashScope (Bailian), or any compatible provider.
-function createClient(): OpenAI {
-  const provider = (process.env.LLM_PROVIDER || "openai").toLowerCase();
+// Provider is read from the environment (not the request) so the public
+// endpoint can't be pointed at arbitrary providers per request.
+const PROVIDER = (process.env.LLM_PROVIDER || "openai").trim().toLowerCase();
 
-  if (provider === "dashscope") {
-    const apiKey = process.env.DASHSCOPE_API_KEY;
-    if (!apiKey) throw new Error("DASHSCOPE_API_KEY is not set");
-    return new OpenAI({
-      apiKey,
-      baseURL: "https://ws-slwxgi6dc4qglzmr.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-    });
+// Build an OpenAI-compatible client for the configured provider.
+function createClient(): OpenAI {
+  if (PROVIDER === "custom") {
+    const baseURL = process.env.CUSTOM_BASE_URL;
+    if (!baseURL) throw new Error("CUSTOM_BASE_URL is not set");
+    const apiKey = process.env.CUSTOM_API_KEY;
+    if (!apiKey) throw new Error("CUSTOM_API_KEY is not set");
+    return new OpenAI({ apiKey, baseURL });
   }
 
-  // Default: standard OpenAI
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
-  return new OpenAI({ apiKey });
+  if (PROVIDER === "openai") {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
+    return new OpenAI({ apiKey });
+  }
+
+  throw new Error(
+    `Unknown LLM_PROVIDER: "${PROVIDER}" (expected "openai" or "custom")`
+  );
 }
 
 const openai = createClient();
 
 // Model is read from the environment (not the request) so the public endpoint
 // can't be abused to call arbitrary/expensive models.
-const MODEL = process.env.LLM_MODEL || "gpt-5.6-luna";
+function resolveModel(): string {
+  const model = process.env.LLM_MODEL;
+  if (PROVIDER === "custom" && !model) {
+    throw new Error("LLM_MODEL is required when LLM_PROVIDER=custom");
+  }
+  return model || "gpt-5.6-luna";
+}
+
+const MODEL = resolveModel();
 
 const PROMPT = [
   "Convert this image to LaTeX code. Only provide the LaTeX code, no explanations.",

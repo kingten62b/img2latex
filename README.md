@@ -1,4 +1,6 @@
- fork from [rafaelha/img2latex](https://github.com/rafaelha/img2latex.git) , support qwen in dashscope
+ fork from [rafaelha/img2latex](https://github.com/rafaelha/img2latex.git) , support custom provider
+
+---
 
 # Img2LaTeX
 
@@ -10,13 +12,15 @@ Convert images of math equations into editable LaTeX code. Drop a screenshot, ph
 
 ```bash
 npm install
-cp .env.example .env.local   # then set OPENAI_API_KEY
-npm run dev -p 3000
+cp .env.example .env   # then set CUSTOM_API_KEY & CUSTOM_BASE_URL
+npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
 You'll need an [OpenAI API key](https://platform.openai.com/api-keys) with the **Chat completions** (`model.request`) scope. It's used server-side only — never exposed to the browser.
+
+To use a different OpenAI-compatible endpoint instead, set `LLM_PROVIDER=custom` in `.env.local` along with `CUSTOM_BASE_URL` (the endpoint base URL), `CUSTOM_API_KEY`, and `LLM_MODEL` (required for `custom`).
 
 ## Scripts
 
